@@ -7,8 +7,17 @@
 # include <unistd.h>
 # include <time.h>
 # include <errno.h>
+# include <limits.h>
+# include <string.h>
 
 typedef struct s_sim	t_sim;
+typedef struct s_request	t_request;
+
+typedef enum e_scheduler
+{
+	POLICY_FIFO,
+	POLICY_EDF
+}	t_scheduler;
 
 typedef struct s_config
 {
@@ -19,7 +28,15 @@ typedef struct s_config
 	long long	time_to_refactor;
 	int			required_compiles;
 	long long	dongle_cooldown;
+	t_scheduler	scheduler;
 }	t_config;
+
+struct s_request
+{
+	struct s_coder	*coder;
+	long long		deadline;
+	unsigned long	order;
+};
 
 typedef struct s_dongle
 {
@@ -28,6 +45,10 @@ typedef struct s_dongle
 	pthread_cond_t	condition;
 	int				available;
 	long long		available_at;
+	t_request		**heap;
+	int				heap_size;
+	int				heap_capacity;
+	unsigned long	next_order;
 }	t_dongle;
 
 typedef struct s_coder
@@ -63,6 +84,17 @@ void			sleep_ms(t_sim *sim, long long duration_ms);
 int				initialize_simulation(t_sim *sim);
 void			destroy_simulation(t_sim *sim);
 void			initialize_coders(t_sim *sim);
+
+/* parse.c */
+int				parse_arguments(int argc, char **argv, t_config *config);
+
+/* priority_queue.c */
+int				queue_push(t_dongle *dongle, t_request *request,
+					t_scheduler scheduler);
+t_request		*queue_peek(t_dongle *dongle);
+t_request		*queue_pop(t_dongle *dongle, t_scheduler scheduler);
+void			queue_remove(t_dongle *dongle, t_request *request,
+					t_scheduler scheduler);
 
 /* coder.c */
 void			*coder_routine(void *arg);

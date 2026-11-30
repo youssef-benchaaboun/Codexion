@@ -22,11 +22,22 @@ static int initialize_dongles(t_sim *sim)
 		sim->dongles[i].id = i;
 		sim->dongles[i].available = 1;
 		sim->dongles[i].available_at = 0;
-		if (pthread_mutex_init(&sim->dongles[i].mutex, NULL) != 0)
+		sim->dongles[i].heap_size = 0;
+		sim->dongles[i].heap_capacity = sim->config.coder_count;
+		sim->dongles[i].next_order = 0;
+		sim->dongles[i].heap = malloc(sizeof(t_request *)
+				* sim->config.coder_count);
+		if (sim->dongles[i].heap == NULL)
 			return (0);
+		if (pthread_mutex_init(&sim->dongles[i].mutex, NULL) != 0)
+		{
+			free(sim->dongles[i].heap);
+			return (0);
+		}
 		if (pthread_cond_init(&sim->dongles[i].condition, NULL) != 0)
 		{
 			pthread_mutex_destroy(&sim->dongles[i].mutex);
+			free(sim->dongles[i].heap);
 			return (0);
 		}
 		sim->dongles_initialized++;
@@ -90,6 +101,7 @@ void destroy_simulation(t_sim *sim)
 	{
 		pthread_cond_destroy(&sim->dongles[i].condition);
 		pthread_mutex_destroy(&sim->dongles[i].mutex);
+		free(sim->dongles[i].heap);
 		i++;
 	}
 	free(sim->coders);

@@ -1,19 +1,22 @@
 #include "../include/codexion.h"
 
-static int coder_burned_out(t_sim *sim, int index)
+static int stop_if_burned_out(t_sim *sim, int index)
 {
-	long long	last_compile;
-	int			compile_count;
+	long long	now;
+	int			burned_out;
 
+	now = get_time_ms();
+	burned_out = 0;
 	pthread_mutex_lock(&sim->state_mutex);
-	last_compile = sim->coders[index].last_compile_start;
-	compile_count = sim->coders[index].compile_count;
+	if (sim->coders[index].compile_count < sim->config.required_compiles
+		&& now - sim->coders[index].last_compile_start
+		>= sim->config.time_to_burnout)
+	{
+		sim->stopped = 1;
+		burned_out = 1;
+	}
 	pthread_mutex_unlock(&sim->state_mutex);
-	if (compile_count >= sim->config.required_compiles)
-		return (0);
-	if (get_time_ms() - last_compile >= sim->config.time_to_burnout)
-		return (1);
-	return (0);
+	return (burned_out);
 }
 
 void *monitor_routine(void *arg)
@@ -32,7 +35,7 @@ void *monitor_routine(void *arg)
 		i = 0;
 		while (i < sim->config.coder_count)
 		{
-			if (coder_burned_out(sim, i))
+			if (stop_if_burned_out(sim, i))
 			{
 				log_burnout(&sim->coders[i]);
 				stop_simulation(sim);

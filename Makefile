@@ -4,6 +4,8 @@ CC = cc
 CFLAGS = -Wall -Wextra -Werror -pthread
 
 SRC =	src/main.c \
+		src/parse.c \
+		src/priority_queue.c \
 		src/time.c \
 		src/init.c \
 		src/coder.c \

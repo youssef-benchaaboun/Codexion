@@ -1,22 +1,15 @@
 #include "../include/codexion.h"
 
-static void set_test_config(t_sim *sim)
-{
-	sim->config.coder_count = 3;
-	sim->config.time_to_burnout = 1000;
-	sim->config.time_to_compile = 200;
-	sim->config.time_to_debug = 100;
-	sim->config.time_to_refactor = 100;
-	sim->config.required_compiles = 3;
-	sim->config.dongle_cooldown = 50;
-}
-
-int main(void)
+int main(int argc, char **argv)
 {
 	t_sim	sim;
 	int		created;
 
-	set_test_config(&sim);
+	if (!parse_arguments(argc, argv, &sim.config))
+	{
+		fprintf(stderr, "Error: invalid arguments\n");
+		return (1);
+	}
 	if (!initialize_simulation(&sim))
 		return (1);
 	created = create_coders(&sim);

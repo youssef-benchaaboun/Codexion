@@ -15,34 +15,48 @@ int take_dongle(t_coder *coder, t_dongle *dongle)
 {
 	long long		remaining;
 	struct timespec	deadline;
+	t_request		request;
 
+	request.coder = coder;
+	pthread_mutex_lock(&coder->sim->state_mutex);
+	request.deadline = coder->last_compile_start
+		+ coder->sim->config.time_to_burnout;
+	pthread_mutex_unlock(&coder->sim->state_mutex);
 	pthread_mutex_lock(&dongle->mutex);
-	while (!dongle->available && !simulation_stopped(coder->sim))
+	request.order = dongle->next_order++;
+	if (!queue_push(dongle, &request, coder->sim->config.scheduler))
 	{
-		if (cooldown_finished(dongle))
-			break ;
-		if (dongle->available_at == 0)
-			pthread_cond_wait(&dongle->condition, &dongle->mutex);
-		else
+		pthread_mutex_unlock(&dongle->mutex);
+		return (0);
+	}
+	pthread_cond_broadcast(&dongle->condition);
+	while (!simulation_stopped(coder->sim))
+	{
+		cooldown_finished(dongle);
+		if (dongle->available && queue_peek(dongle) == &request)
+		{
+			queue_pop(dongle, coder->sim->config.scheduler);
+			dongle->available = 0;
+			dongle->available_at = 0;
+			pthread_mutex_unlock(&dongle->mutex);
+			log_message(coder, "has taken a dongle");
+			return (1);
+		}
+		if (dongle->available_at > 0)
 		{
 			remaining = dongle->available_at - get_time_ms();
 			if (remaining < 0)
 				remaining = 0;
 			deadline = realtime_deadline_after(remaining);
-			pthread_cond_timedwait(&dongle->condition,
-				&dongle->mutex, &deadline);
+			pthread_cond_timedwait(&dongle->condition, &dongle->mutex,
+				&deadline);
 		}
+		else
+			pthread_cond_wait(&dongle->condition, &dongle->mutex);
 	}
-	if (simulation_stopped(coder->sim))
-	{
-		pthread_mutex_unlock(&dongle->mutex);
-		return (0);
-	}
-	dongle->available = 0;
-	dongle->available_at = 0;
+	queue_remove(dongle, &request, coder->sim->config.scheduler);
 	pthread_mutex_unlock(&dongle->mutex);
-	log_message(coder, "has taken a dongle");
-	return (1);
+	return (0);
 }
 
 void release_dongle(t_coder *coder, t_dongle *dongle)
@@ -60,6 +74,15 @@ int take_two_dongles(t_coder *coder)
 	t_dongle	*first;
 	t_dongle	*second;
 
+	if (coder->left_dongle == coder->right_dongle)
+	{
+		if (!take_dongle(coder, coder->left_dongle))
+			return (0);
+		while (!simulation_stopped(coder->sim))
+			usleep(500);
+		release_dongle(coder, coder->left_dongle);
+		return (0);
+	}
 	if (coder->id == coder->sim->config.coder_count)
 	{
 		first = coder->right_dongle;
