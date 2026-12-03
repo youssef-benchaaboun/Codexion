@@ -6,10 +6,13 @@ CFLAGS = -Wall -Wextra -Werror -pthread
 SRC =	src/main.c \
 		src/parse.c \
 		src/priority_queue.c \
+		src/heap.c \
 		src/time.c \
 		src/init.c \
 		src/coder.c \
+		src/coder_state.c \
 		src/dongle.c \
+		src/dongle_pair.c \
 		src/monitor.c \
 		src/logger.c \
 		src/simulation.c

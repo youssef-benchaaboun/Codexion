@@ -12,7 +12,7 @@
 
 #include "../include/codexion.h"
 
-static int initialize_mutexes(t_sim *sim)
+static int	initialize_mutexes(t_sim *sim)
 {
 	if (pthread_mutex_init(&sim->state_mutex, NULL) != 0)
 		return (0);
@@ -24,41 +24,50 @@ static int initialize_mutexes(t_sim *sim)
 	return (1);
 }
 
-static int initialize_dongles(t_sim *sim)
+static int	initialize_one_dongle(t_sim *sim, int i)
+{
+	t_dongle	*dongle;
+
+	dongle = &sim->dongles[i];
+	dongle->id = i;
+	dongle->available = 1;
+	dongle->available_at = 0;
+	dongle->heap_size = 0;
+	dongle->heap_capacity = sim->config.coder_count;
+	dongle->next_order = 0;
+	dongle->heap = malloc(sizeof(t_request *) * sim->config.coder_count);
+	if (dongle->heap == NULL)
+		return (0);
+	if (pthread_mutex_init(&dongle->mutex, NULL) != 0)
+	{
+		free(dongle->heap);
+		return (0);
+	}
+	if (pthread_cond_init(&dongle->condition, NULL) != 0)
+	{
+		pthread_mutex_destroy(&dongle->mutex);
+		free(dongle->heap);
+		return (0);
+	}
+	return (1);
+}
+
+static int	initialize_dongles(t_sim *sim)
 {
 	int	i;
 
 	i = 0;
 	while (i < sim->config.coder_count)
 	{
-		sim->dongles[i].id = i;
-		sim->dongles[i].available = 1;
-		sim->dongles[i].available_at = 0;
-		sim->dongles[i].heap_size = 0;
-		sim->dongles[i].heap_capacity = sim->config.coder_count;
-		sim->dongles[i].next_order = 0;
-		sim->dongles[i].heap = malloc(sizeof(t_request *)
-				* sim->config.coder_count);
-		if (sim->dongles[i].heap == NULL)
+		if (!initialize_one_dongle(sim, i))
 			return (0);
-		if (pthread_mutex_init(&sim->dongles[i].mutex, NULL) != 0)
-		{
-			free(sim->dongles[i].heap);
-			return (0);
-		}
-		if (pthread_cond_init(&sim->dongles[i].condition, NULL) != 0)
-		{
-			pthread_mutex_destroy(&sim->dongles[i].mutex);
-			free(sim->dongles[i].heap);
-			return (0);
-		}
 		sim->dongles_initialized++;
 		i++;
 	}
 	return (1);
 }
 
-void initialize_coders(t_sim *sim)
+void	initialize_coders(t_sim *sim)
 {
 	int	i;
 
@@ -70,13 +79,13 @@ void initialize_coders(t_sim *sim)
 		sim->coders[i].compile_count = 0;
 		sim->coders[i].last_compile_start = sim->start_time;
 		sim->coders[i].left_dongle = &sim->dongles[i];
-		sim->coders[i].right_dongle = \
-			&sim->dongles[(i + 1) % sim->config.coder_count];
+		sim->coders[i].right_dongle
+			= &sim->dongles[(i + 1) % sim->config.coder_count];
 		i++;
 	}
 }
 
-int initialize_simulation(t_sim *sim)
+int	initialize_simulation(t_sim *sim)
 {
 	sim->stopped = 0;
 	sim->coders = NULL;
@@ -102,22 +111,4 @@ int initialize_simulation(t_sim *sim)
 	}
 	initialize_coders(sim);
 	return (1);
-}
-
-void destroy_simulation(t_sim *sim)
-{
-	int	i;
-
-	i = 0;
-	while (i < sim->dongles_initialized)
-	{
-		pthread_cond_destroy(&sim->dongles[i].condition);
-		pthread_mutex_destroy(&sim->dongles[i].mutex);
-		free(sim->dongles[i].heap);
-		i++;
-	}
-	free(sim->coders);
-	free(sim->dongles);
-	pthread_mutex_destroy(&sim->print_mutex);
-	pthread_mutex_destroy(&sim->state_mutex);
 }

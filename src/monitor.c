@@ -12,7 +12,7 @@
 
 #include "../include/codexion.h"
 
-static int stop_if_burned_out(t_sim *sim, int index)
+static int	stop_if_burned_out(t_sim *sim, int index)
 {
 	long long	now;
 	int			burned_out;
@@ -31,7 +31,7 @@ static int stop_if_burned_out(t_sim *sim, int index)
 	return (burned_out);
 }
 
-void *monitor_routine(void *arg)
+void	*monitor_routine(void *arg)
 {
 	t_sim	*sim;
 	int		i;

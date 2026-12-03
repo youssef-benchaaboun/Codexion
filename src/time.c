@@ -12,7 +12,7 @@
 
 #include "../include/codexion.h"
 
-long long get_time_ms(void)
+long long	get_time_ms(void)
 {
 	struct timespec	time;
 
@@ -21,7 +21,7 @@ long long get_time_ms(void)
 	return (time.tv_sec * 1000LL + time.tv_nsec / 1000000LL);
 }
 
-struct timespec realtime_deadline_after(long long duration_ms)
+struct timespec	realtime_deadline_after(long long duration_ms)
 {
 	struct timespec	time;
 	long long		nanoseconds;
@@ -34,7 +34,7 @@ struct timespec realtime_deadline_after(long long duration_ms)
 	return (time);
 }
 
-void sleep_ms(t_sim *sim, long long duration_ms)
+void	sleep_ms(t_sim *sim, long long duration_ms)
 {
 	long long	end;
 

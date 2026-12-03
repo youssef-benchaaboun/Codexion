@@ -22,7 +22,7 @@
 # include <limits.h>
 # include <string.h>
 
-typedef struct s_sim	t_sim;
+typedef struct s_sim		t_sim;
 typedef struct s_request	t_request;
 
 typedef enum e_scheduler
@@ -106,6 +106,10 @@ int				queue_push(t_dongle *dongle, t_request *request,
 t_request		*queue_peek(t_dongle *dongle);
 t_request		*queue_pop(t_dongle *dongle, t_scheduler scheduler);
 void			queue_remove(t_dongle *dongle, t_request *request,
+					t_scheduler scheduler);
+void			heap_sift_up(t_dongle *dongle, int index,
+					t_scheduler scheduler);
+void			heap_sift_down(t_dongle *dongle, int index,
 					t_scheduler scheduler);
 
 /* coder.c */

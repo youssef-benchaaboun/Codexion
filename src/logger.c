@@ -12,7 +12,7 @@
 
 #include "../include/codexion.h"
 
-void log_message(t_coder *coder, char *message)
+void	log_message(t_coder *coder, char *message)
 {
 	long long	timestamp;
 
@@ -25,7 +25,7 @@ void log_message(t_coder *coder, char *message)
 	pthread_mutex_unlock(&coder->sim->print_mutex);
 }
 
-void log_burnout(t_coder *coder)
+void	log_burnout(t_coder *coder)
 {
 	long long	timestamp;
 

@@ -70,3 +70,32 @@ AI was used to review the subject requirements, help design parser edge-case tes
 and review the custom FIFO/EDF heap and synchronization paths. The implementation
 was compiled, norm-checked, and exercised with invalid-input, completion, cooldown,
 single-coder, FIFO, and EDF scenarios.
+
+## UML workflow
+
+```mermaid
+flowchart TD
+    A[main: parse arguments] --> B[Initialize simulation]
+    B --> C[Create one thread per coder]
+    C --> D[Create monitor thread]
+    D --> E{Coder finished?}
+    E -- No --> F[Queue for two dongles]
+    F --> G{FIFO or EDF priority}
+    G --> H[Acquire dongles]
+    H --> I[Compile]
+    I --> J[Release dongles into cooldown]
+    J --> K[Debug]
+    K --> L[Refactor]
+    L --> E
+    D --> M{Monitor check}
+    M -- Burnout --> N[Stop simulation]
+    M -- All required compiles done --> N
+    M -- Continue --> M
+    N --> O[Wake waiting threads]
+    O --> P[Join threads and destroy resources]
+```
+
+The coder loop owns the normal work path. Each dongle mutex protects its priority
+queue and cooldown state, while the simulation state mutex protects burnout and
+completion data. The monitor is the only component that decides when all threads
+must stop.

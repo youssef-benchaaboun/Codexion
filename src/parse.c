@@ -12,7 +12,7 @@
 
 #include "../include/codexion.h"
 
-static int parse_positive(char *text, long long *value)
+static int	parse_positive(char *text, long long *value)
 {
 	long long	number;
 	int			i;
@@ -36,7 +36,7 @@ static int parse_positive(char *text, long long *value)
 	return (1);
 }
 
-static int set_numbers(char **argv, t_config *config)
+static int	set_numbers(char **argv, t_config *config)
 {
 	long long	values[7];
 	int			i;
@@ -60,7 +60,7 @@ static int set_numbers(char **argv, t_config *config)
 	return (1);
 }
 
-int parse_arguments(int argc, char **argv, t_config *config)
+int	parse_arguments(int argc, char **argv, t_config *config)
 {
 	if (argc != 9 || !set_numbers(argv, config))
 		return (0);

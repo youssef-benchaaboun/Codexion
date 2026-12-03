@@ -12,7 +12,7 @@
 
 #include "../include/codexion.h"
 
-int simulation_stopped(t_sim *sim)
+int	simulation_stopped(t_sim *sim)
 {
 	int	stopped;
 
@@ -22,7 +22,7 @@ int simulation_stopped(t_sim *sim)
 	return (stopped);
 }
 
-void stop_simulation(t_sim *sim)
+void	stop_simulation(t_sim *sim)
 {
 	int	i;
 
@@ -39,7 +39,7 @@ void stop_simulation(t_sim *sim)
 	}
 }
 
-int all_coders_finished(t_sim *sim)
+int	all_coders_finished(t_sim *sim)
 {
 	int	i;
 	int	finished;
@@ -58,4 +58,22 @@ int all_coders_finished(t_sim *sim)
 	}
 	pthread_mutex_unlock(&sim->state_mutex);
 	return (finished);
+}
+
+void	destroy_simulation(t_sim *sim)
+{
+	int	i;
+
+	i = 0;
+	while (i < sim->dongles_initialized)
+	{
+		pthread_cond_destroy(&sim->dongles[i].condition);
+		pthread_mutex_destroy(&sim->dongles[i].mutex);
+		free(sim->dongles[i].heap);
+		i++;
+	}
+	free(sim->coders);
+	free(sim->dongles);
+	pthread_mutex_destroy(&sim->print_mutex);
+	pthread_mutex_destroy(&sim->state_mutex);
 }
